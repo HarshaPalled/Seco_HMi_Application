@@ -1,0 +1,16 @@
+Module Ui
+HomeScreen 1.0 HomeScreen.qml
+MainWindow 1.0 MainWindow.qml
+StartScreen 1.0 StartScreen.qml
+PlantManagementFlowScreen 1.0 PlantManagementFlowScreen.qml
+AccessRequired 1.0 AccessRequired.qml
+AuthenticationUser 1.0 AuthenticationUser.qml
+AuthenticationConfirmed 1.0 AuthenticationConfirmed.qml
+AuthenticationSuccess 1.0 AuthenticationSuccess.qml
+RequestedReport 1.0 RequestedReport.qml
+TemperatureData 1.0 TemperatureData.qml
+PlantManagerFinalScreen 1.0 PlantManagerFinalScreen.qml
+AlertManagementFlowScreen 1.0 AlertManagementFlowScreen.qml
+CameraDeductionArea 1.0 CameraDeductionArea.qml
+QualityInspectionFlowScreen 1.0 QualityInspectionFlowScreen.qml
+QualityInspectionFirstPage 1.0 QualityInspectionFirstPage.qml

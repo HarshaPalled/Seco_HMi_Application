@@ -1,0 +1,19 @@
+{
+  "KeyWords": {
+    "keywordReport": "Show me the report",
+    "keywordTemperature": "Give me the temperature",
+    "keywordCancel":"No, thank you"
+  },
+  "FaceDetails": [
+    { "faceId": 1,
+      "faceName": "Max"
+    },
+    {
+      "faceId": 2,
+      "faceName": "Marco"
+    }
+  ],
+   "InspectionService": {
+    "imagePath": "/home/user/harsh_workspace/Qml-Programs/WebSocket/qualcomm-demo_2025_sep_09/Inspection_Service_Images"
+   }
+}

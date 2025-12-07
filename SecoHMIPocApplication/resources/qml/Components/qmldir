@@ -1,0 +1,6 @@
+Module Components
+OptionButton 1.0 OptionButton.qml
+CustomButton 1.0 CustomButton.qml
+BasePage 1.0 BasePage.qml
+CustomPageIndicator 1.0 CustomPageIndicator.qml
+CustomTextButton 1.0 CustomTextButton.qml

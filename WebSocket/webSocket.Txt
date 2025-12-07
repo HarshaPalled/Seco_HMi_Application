@@ -1,0 +1,76 @@
+  
+In web development, cookies, tokens, and sessions are mechanisms used to manage authentication,
+state, and user identity across multiple requests. Here's a breakdown of each:
+
+1. Session:
+    A session stores data on the server.When a user logs in,
+  the server creates a unique session ID, stores it (along with user data) on the server, and sends
+  the session ID to the client (usually as a cookie).On future requests, the client sends the session ID back,
+  allowing the server to recognize the user.
+
+ Example (Real-Time):
+   You log into Amazon.
+   Amazon creates a session on the server: session_id = "abc123".
+   The session stores: {"user_id": 101, "cart_items": ["book", "mouse"]}
+   A cookie with the session ID is sent: Set-Cookie: session_id=abc123
+   Every request you send contains this session ID, so Amazon knows it's you.
+
+2. Cookies
+
+    A cookie is a small piece of data stored on the client (browser).
+    The server can set cookies using HTTP headers, and the client sends them automatically with
+    each request.
+
+    Types:Session cookies: Deleted when the browser closes.
+    Persistent cookies: Stored for a fixed time.
+    Secure/HttpOnly/SameSite cookies: Help prevent attacks.
+
+    Example: Set-Cookie: session_id=abc123; HttpOnly; Secure; SameSite=Strict
+    On the next request:Cookie: session_id=abc123
+
+
+3. Tokens (JWT - JSON Web Tokens)
+
+    A token is a self-contained piece of data, often in JWT (JSON Web Token) format.
+    Tokens are usually used in stateless authentication systems (like REST APIs).
+    The server sends a token to the client after login, which the client stores (often in localStorage or a cookie)
+    and includes in headers of future requests.
+
+  Example:
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+
+  On each request: Authorization: Bearer eyJhbGciOiJIUzI1NiIs...
+  The server validates the token, and if valid, processes the request.
+
+| Feature     | Cookies                      | Sessions                       | Tokens (JWT)                         |
+| ----------- | ---------------------------- | ------------------------------ | ------------------------------------ |
+| Stored On   | Client (browser)             | Server                         | Client (usually localStorage/cookie) |
+| Used For    | Storing session ID, settings | Managing user login state      | Stateless authentication             |
+| Security    | Can be vulnerable (XSS)      | Safer (data on server)         | Must be signed & verified            |
+| Stateless?  | No                           | No                             | Yes (good for scaling APIs)          |
+| Example Use | Remember theme/login         | Shopping cart, logged-in users | Mobile apps, REST APIs               |
+
+
+How They Work Together Typical flow using all three:
+
+  User logs in → server authenticates user
+  Server creates a session → stores user data → sends session ID as a cookie
+  Alternatively, server sends a JWT token instead of using sessions.
+  Client stores the cookie/token → sends it with each request.
+
+Real-Time Examples (for your presentation)
+Session Example:Login to Facebook → session created → every page refresh remembers you.
+
+Cookie Example:Google search theme preference ("dark mode") stored in a cookie.
+
+Token Example:A mobile app gets a JWT after login, and sends it on each API request.
+
+
+  To install python pip: 
+* pip install websockets
+* sudo apt install python3-pip
+
+
+
+
+

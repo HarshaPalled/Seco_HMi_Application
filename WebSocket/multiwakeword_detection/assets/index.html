@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wakeword Detection System</title>
+    <style>
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, 
+            "Helvetica Neue", Arial, sans-serif; 
+            display: grid; 
+            grid-template-columns: 2fr 1fr; 
+            gap: 20px; 
+            padding: 20px; 
+            min-height: 95vh; 
+            margin: 0; 
+            background-color: #121212; 
+            color: #e0e0e0; 
+        }
+        .container { 
+            background-color: #1e1e1e; 
+            border-radius: 12px; 
+            padding: 20px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4); 
+            display: flex; 
+            flex-direction: column;
+            overflow-y: auto;
+        }
+        h1, h2 { 
+            color: #ffffff; 
+            border-bottom: 2px solid #333; 
+            padding-bottom: 10px; 
+            margin-top: 0; 
+        }
+        
+        /* Main Status Box Styles */
+        .status-box { 
+            font-size: 1.8em; 
+            font-weight: bold; 
+            margin-top: 20px;
+            margin-bottom: 20px;
+            text-align: center; 
+            padding: 20px; 
+            border-radius: 10px; 
+            transition: all 0.3s ease; 
+            word-wrap: break-word;
+        }
+        .status-detected { color: #81c784; border: 3px solid #81c784; animation: pulse 1.5s infinite; }
+        .status-listening { color: #64b5f6; border: 3px solid #64b5f6; }
+        .status-stopped { color: #e57373; border: 3px solid #e57373; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(129, 199, 132, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(129, 199, 132, 0); } 100% { box-shadow: 0 0 0 0 rgba(129, 199, 132, 0); } }
+
+        /* Controls */
+        .controls { margin-top: auto; padding-top: 20px; display: flex; gap: 15px; justify-content: center; }
+        .controls button { font-size: 1em; padding: 10px 25px; border-radius: 8px; border: none; cursor: pointer; color: white; transition: background-color 0.2s; }
+        #btn-start { background-color: #28a745; }
+        #btn-stop { background-color: #dc3545; }
+        #btn-start:hover { background-color: #218838; }
+        #btn-stop:hover { background-color: #c82333; }
+        #btn-start:disabled, #btn-stop:disabled { background-color: #555; cursor: not-allowed; }
+
+        /* System & Model List Styles */
+        .system-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-item { background-color: #2a2a2e; padding: 10px; border-radius: 6px; text-align: center; }
+        .stat-item span { font-size: 0.9em; color: #aaa; }
+        .stat-item strong { font-size: 1.2em; display: block; color: #fff; }
+
+        .models-list { list-style: none; padding: 0; margin: 0; }
+        .model-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #333; transition: background-color 0.3s; }
+        .model-item:last-child { border-bottom: none; }
+        .model-item.detected { background-color: rgba(255, 235, 59, 0.15); }
+        .model-name { font-weight: bold; }
+        .model-time { color: #888; font-size: 0.8em; margin-top: 4px; }
+        .model-score { font-family: monospace; font-size: 1.1em; }
+        
+        #connection-status { font-size: 0.8em; color: #777; text-align: center; margin-top: auto; padding-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Models Status</h1>
+        <ul id="models-list" class="models-list">
+            <!-- Models will be populated by JavaScript -->
+        </ul>
+    </div>
+
+    <div class="container">
+        <h1>System Control</h1>
+        <div id="status-box" class="status-stopped">Connecting...</div>
+
+        <h2>System Stats</h2>
+        <div class="system-stats">
+            <div class="stat-item"><span>CPU Usage</span><strong id="cpu-usage">0%</strong></div>
+            <div class="stat-item"><span>Peak CPU</span><strong id="peak-cpu">0%</strong></div>
+            <div class="stat-item" style="grid-column: 1 / -1;"><span>Total Inference Time</span><strong id="total-inference-time">0ms</strong></div>
+        </div>
+
+        <div class="controls">
+            <button id="btn-start">Start</button>
+            <button id="btn-stop">Stop</button>
+        </div>
+        <p id="connection-status">Waiting for connection...</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- DOM Elements ---
+            const statusBox = document.getElementById('status-box');
+            const connStatus = document.getElementById('connection-status');
+            const modelsList = document.getElementById('models-list');
+            const cpuUsageElem = document.getElementById('cpu-usage');
+            const peakCpuElem = document.getElementById('peak-cpu');
+            const totalInferenceTimeElem = document.getElementById('total-inference-time');
+            const btnStart = document.getElementById('btn-start');
+            const btnStop = document.getElementById('btn-stop');
+
+            // --- Control Button Event Listeners ---
+            btnStart.onclick = () => sendControlCommand('/start');
+            btnStop.onclick = () => sendControlCommand('/stop');
+
+            async function sendControlCommand(endpoint) {
+                try {
+                    const response = await fetch(endpoint, { method: 'POST' });
+                    if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+                    console.log(`Command sent to ${endpoint}`);
+                } catch (error) {
+                    console.error(`Could not send command to ${endpoint}:`, error);
+                }
+            }
+
+            // --- WebSocket Connection ---
+            function connect() {
+                const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+                const wsUrl = `${protocol}//${window.location.host}/ws`;
+                const ws = new WebSocket(wsUrl);
+
+                ws.onopen = () => {
+                    connStatus.textContent = `Connected to ${wsUrl}`;
+                    sendControlCommand('/stop');
+                };
+
+                ws.onclose = () => {
+                    connStatus.textContent = "Disconnected. Retrying in 3 seconds...";
+                    statusBox.className = 'status-box status-stopped';
+                    statusBox.textContent = "Offline";
+                    btnStart.disabled = true;
+                    btnStop.disabled = true;
+                    setTimeout(connect, 3000);
+                };
+
+                ws.onerror = (error) => {
+                    console.error("WebSocket error:", error);
+                    connStatus.textContent = "Connection Error.";
+                    ws.close();
+                };
+
+                ws.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    updateUI(data);
+                };
+            }
+
+            // --- UI Update Function ---
+            function updateUI(data) {
+                // Update buttons and main status based on processing state
+                btnStart.disabled = data.processing;
+                btnStop.disabled = !data.processing;
+
+                if (!data.processing) {
+                    statusBox.textContent = "Stopped";
+                    statusBox.className = 'status-box status-stopped';
+                } else {
+                    statusBox.textContent = data.status === 'listening' ? 'Listening...' : `Detected: ${data.detected_wakewords.join(', ')}`;
+                    statusBox.className = data.status === 'listening' ? 'status-box status-listening' : 'status-box status-detected';
+                }
+
+                // Update system stats
+                cpuUsageElem.textContent = `${data.system.cpu_usage}%`;
+                peakCpuElem.textContent = `${data.system.peak_cpu_usage}%`;
+                totalInferenceTimeElem.textContent = `${data.system.total_inference_time}ms`;
+
+                // Update models list
+                modelsList.innerHTML = ''; // Clear previous list
+                data.models.forEach(model => {
+                    const li = document.createElement('li');
+                    li.className = 'model-item';
+                    if (model.detected) {
+                        li.classList.add('detected');
+                    }
+                    li.innerHTML = `
+                        <div>
+                            <span class="model-name">${model.model_name}</span>
+                            <div class="model-time">Inference: ${model.inference_time}ms</div>
+                        </div>
+                        <span class="model-score">${model.score.toFixed(4)}</span>
+                    `;
+                    modelsList.appendChild(li);
+                });
+            }
+
+            // Start the connection when the page loads
+            connect();
+        });
+    </script>
+</body>
+</html>

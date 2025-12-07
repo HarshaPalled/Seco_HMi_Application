@@ -1,0 +1,77 @@
+QWebsocket: QWebSocket is a Qt class used for WebSocket communication, which is a protocol that enables two-way communication between a client and a server over a single TCP connection.
+
+
+1. Authorization Header (Bearer Token) 
+
+code: request.setRawHeader("Authorization", "Bearer your_token");
+ webSocket.open(request);
+ 
+* Sent during the WebSocket handshake (HTTP upgrade request)
+*Secure and clean
+* Supported in most custom backend servers
+
+Recommended for: RESTful APIs + WebSocket hybrid systems
+
+2. Query Parameters (token in URL)
+
+code: QUrl url("wss://yourserver.com/ws?token=your_token");
+webSocket.open(url);
+
+*Easy to implement
+*Token is visible in URL (less secure, can be logged)
+*Used in Firebase, Socket.IO, etc.
+
+Works when headers are not supported (e.g., browser JavaScript clients)
+Be careful: avoid logging URLs with sensitive data.
+
+3. Login Inside WebSocket Message
+{
+  "type": "login",
+  "username": "admin",
+  "password": "1234"
+}
+
+* Sent after WebSocket connection is established
+* Manual control over login flow
+* Not part of the handshake
+
+*Good for simple apps, chat, internal tools
+*Can't block the connection early — must handle session state manually
+
+4. Session Cookie (if using HTTP login before)
+If the user already logged in with a REST API and has a session cookie:
+
+Code: QNetworkRequest request(url);
+request.setHeader(QNetworkRequest::CookieHeader, QVariant::fromValue(cookieJar));
+webSocket.open(request);
+
+* WebSocket reuses HTTP cookies
+* Transparent if QNetworkAccessManager and QWebSocket share cookies
+
+*Works well with traditional session-based logins
+*Requires cookie sharing logic in Qt
+
+5. Basic Authentication Header
+For internal use or dev-only systems:
+Code: QString credentials = "username:password";
+QString encoded = credentials.toUtf8().toBase64();
+request.setRawHeader("Authorization", "Basic " + encoded);
+webSocket.open(request);
+
+* Simple, quick
+* Not secure unless used with WSS (TLS)
+
+6. Custom Headers
+Some systems use app-specific headers:
+
+Differeance:
+
+ | Method                      | Secure | Standard | Works on Handshake | Notes                             |
+| ---------------------------- | ------ | -------- | ------------------ | ---------------------------------  |
+| `Authorization` header       | ✅     | ✅        | ✅                  | Best for token-based auth         |
+| Query parameters (`?token=`) | ⚠️     | ✅        | ✅                  | Easy, but token in URL            |
+| Message-based login          | ✅     | ❌        | ❌                  | Manual, after connection          |
+| Cookies (session)            | ✅     | ✅        | ✅                  | Requires cookie sharing           |
+| Basic Auth                   | ⚠️     | ✅        | ✅                  | Avoid in production unless secure |
+| Custom headers               | ✅     | ❌        | ✅                  | Use if server supports            |
+

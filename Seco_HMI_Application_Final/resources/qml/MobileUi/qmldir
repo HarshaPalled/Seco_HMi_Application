@@ -1,0 +1,8 @@
+Module MobileUi
+MobileScreenFlow 1.0 MobileScreenFlow.qml
+MobileAccessRequired 1.0 MobileAccessRequired.qml
+MobileAuthenticationUser 1.0 MobileAuthenticationUser.qml
+MobileAuthenticationConfirmed 1.0 MobileAuthenticationConfirmed.qml
+MobileAlertMessage 1.0 MobileAlertMessage.qml
+MobileDataAuthenticate 1.0 MobileDataAuthenticate.qml
+MobileAlertSolved 1.0 MobileAlertSolved.qml
